@@ -5,10 +5,12 @@
 // Drawn every animation frame, but only touches the DOM when something changed (keeps old
 // school notebooks smooth).
 
-import { lineupChanges, partName, partsOf, rowAt, rowsFor, transposeChord, type Row } from '../../shared/parts';
+import { fullBar, transposeBars, tuningFor } from '../../shared/notation';
+import { lineupChanges, partName, partsOf, rowAt, rowsFor, transposeChord, type Line, type Row } from '../../shared/parts';
 import type { Song } from '../../shared/song';
 import { positionAt, type Position, type Timeline } from '../../shared/timeline';
 import type { Band } from './net';
+import { drawRow, fontsReady, type DrawnRow } from './notation-view';
 
 export type LineMode = 'top' | 'middle' | 'smooth';
 
@@ -36,6 +38,9 @@ export class StageView {
   private built = '';
   private rows: Row[] = [];
   private rowEls: HTMLElement[] = [];
+  private drawn = new Map<number, DrawnRow>();
+  private lit: SVGElement[] = [];
+  private drawWidth = 0;
   private shown: Record<string, string> = {};
   private activeRow = -2;
   private activePass = -2;
@@ -46,6 +51,11 @@ export class StageView {
     this.el.info.append(left, this.el.next, this.el.beat);
     this.el.part.append(this.el.rows, this.el.banner);
     root.append(this.el.edge, this.el.info, this.el.part, this.el.map);
+    // Notes are laid out for the screen width: redraw when it changes (rotate, resize).
+    new ResizeObserver(() => {
+      const w = this.el.part.clientWidth;
+      if (Math.abs(w - this.drawWidth) > 20) this.refresh();
+    }).observe(this.el.part);
     const loop = () => {
       this.frame();
       requestAnimationFrame(loop);
@@ -137,9 +147,30 @@ export class StageView {
     const tr = this.band.state.transpose;
     this.rowEls = this.rows.map((r) => renderRow(r, tr, tl!));
     this.el.rows.replaceChildren(...this.rowEls);
+    this.drawn.clear();
+    this.lit = [];
+    this.drawWidth = this.el.part.clientWidth;
+    if (song && tl && this.rows.some((r) => r.notes)) void fontsReady.then(() => this.drawNotes(song, tl, key));
     this.el.rows.style.transform = '';
     this.buildBanner(song, person);
     this.buildMap(tl);
+  }
+
+  /** Draws the notation of all notes rows (after the music font has loaded). */
+  private drawNotes(song: Song, tl: Timeline, key: string) {
+    if (key !== this.built) return; // rebuilt meanwhile
+    const tr = this.band.state.transpose;
+    this.rows.forEach((row, i) => {
+      const n = row.notes;
+      const host = this.rowEls[i]?.querySelector<HTMLElement>('.notation');
+      if (!n || !host || n.error) return;
+      const tuning = tuningFor(n.partId, n.partName).slice(0, n.strings);
+      const staves = n.staves.map((st) => ({ ...st, bars: transposeBars(st.bars, tr, tuning) }));
+      const width = Math.max(320, host.clientWidth);
+      this.drawn.set(i, drawRow(host, staves, { width, sig: tl.passes[row.passIndex].timeSignature, bars: row.bars, strings: n.strings, barNumber: row.firstBar - tl.passes[row.passIndex].firstBar + 1 }));
+    });
+    this.lit = [];
+    this.activeRow = -2; // re-apply the highlight and scroll with the new heights
   }
 
   private buildBanner(song: Song | undefined, person: string | null) {
@@ -215,9 +246,28 @@ export class StageView {
       }
     }
     const progress = Math.min(1, (bar - row.firstBar + barProgress) / Math.max(1, row.bars));
+    this.highlightNote(index, bar - row.firstBar, barProgress);
     const fill = rowEl.querySelector<HTMLElement>('.progress');
     if (fill) fill.style.transform = `scaleX(${progress.toFixed(3)})`;
     if (mode === 'smooth') this.scrollTo(index - 1, progress);
+  }
+
+  /** Colours the note(s) being played in a notes row. */
+  private highlightNote(rowIndex: number, barInRow: number, barProgress: number) {
+    const drawn = this.drawn.get(rowIndex);
+    const tl = this.band.timeline();
+    const row = this.rows[rowIndex];
+    let els: SVGElement[] = [];
+    if (drawn && tl && row) {
+      const q = barProgress * fullBar(tl.passes[row.passIndex].timeSignature);
+      els = drawn.events
+        .filter((e) => e.bar === barInRow && e.start <= q + 1e-6 && q < e.start + e.length - 1e-6 && e.el)
+        .map((e) => e.el!);
+    }
+    if (els.length === this.lit.length && els.every((e, i) => e === this.lit[i])) return;
+    this.lit.forEach((e) => e.classList.remove('hl'));
+    els.forEach((e) => e.classList.add('hl'));
+    this.lit = els;
   }
 
   /** Puts row `index` at the top of the part area (plus a fraction towards the next row). */
@@ -273,7 +323,21 @@ function renderRow(row: Row, transpose: number, tl: Timeline): HTMLElement {
   const chords = row.layers.includes('chords') || row.layers.includes('notes');
   const lyrics = row.layers.includes('lyrics');
   const line = row.line;
-  if (!line) {
+  if (row.notes) {
+    r.classList.add('notes-row');
+    const label = div('notes-part');
+    label.textContent = row.notes.partName;
+    if (row.notes.error) {
+      r.append(label, Object.assign(div('notes-error'), { textContent: `Notes can't be read: ${row.notes.error}` }));
+    } else {
+      r.append(label, div('notation'));
+    }
+    if (row.under?.length) {
+      const u = div('under');
+      for (const l of row.under) u.append(renderLine(l, row.layers.includes('chords'), row.layers.includes('lyrics'), tr));
+      r.append(u);
+    }
+  } else if (!line) {
     // Section block: the drummer's map, or a section without chords/lyrics.
     const block = div('block');
     const cells = div('cells');
@@ -307,7 +371,7 @@ function renderRow(row: Row, transpose: number, tl: Timeline): HTMLElement {
   } else {
     r.append(Object.assign(div('chord-line'), { textContent: line.chords.map((c) => tr(c.chord)).join('   ') }));
   }
-  if (row.layers.includes('notes')) r.append(Object.assign(div('notes-soon'), { textContent: '♪ notes: editor coming, chords for now' }));
+  if (row.layers.includes('notes') && !row.notes && line) r.append(Object.assign(div('notes-soon'), { textContent: '♪ no notes written for this part yet: chords for now' }));
   r.append(div('progress'));
   return r;
 }
@@ -335,3 +399,20 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string):
   return e;
 }
 export const div = (cls?: string) => el('div', cls);
+
+/** One lyric line with chords above (used under notes rows). */
+function renderLine(line: Line, chords: boolean, lyrics: boolean, tr: (c: string) => string): HTMLElement {
+  if (!lyrics) return Object.assign(div('chord-line'), { textContent: line.chords.map((c) => tr(c.chord)).join('   ') });
+  if (!chords || !line.chords.length) return Object.assign(div('lyric'), { textContent: line.text });
+  const l = div('lyric with-chords');
+  const starts = line.chords[0]?.at === 0 ? line.chords : [{ chord: '', at: 0 }, ...line.chords];
+  starts.forEach((c, i) => {
+    const seg = el('span', 'seg');
+    seg.append(
+      Object.assign(el('span', 'ch'), { textContent: c.chord ? tr(c.chord) : '' }),
+      Object.assign(el('span', 'ly'), { textContent: line.text.slice(c.at, starts[i + 1]?.at ?? line.text.length) || '\u00a0' }),
+    );
+    l.append(seg);
+  });
+  return l;
+}

@@ -4,6 +4,7 @@
 // plays which part(s) in this song. For every section, each part has a view: a mix of layers
 // (map = structure only, chords, lyrics, notes). A person sees the union of their parts' layers.
 
+import { stavesOf, type StaffKind, type StaffNotes } from './notation';
 import type { Section, Song } from './song';
 import type { Timeline } from './timeline';
 
@@ -13,8 +14,10 @@ export type Layer = (typeof LAYERS)[number];
 export interface PartDef {
   /** Shown to the player, e.g. "Bass", "Acoustic guitar". */
   name: string;
-  /** How notes are written for this part (the note editor comes later). */
+  /** How notes are written for this part: tab (guitars, bass), staff (piano) or none. */
   notation?: 'tab' | 'staff' | 'none';
+  /** Number of strings for tab (default: 4 for bass, 6 otherwise). */
+  strings?: number;
   /** Default layers for the whole song; sections can override. */
   view?: Layer[];
 }
@@ -25,6 +28,21 @@ export function defaultView(partId: string, part?: PartDef): Layer[] {
   if (/drum|bic/.test(s)) return ['map'];
   if (/voc|sing|zpev|zpěv/.test(s)) return ['lyrics'];
   return ['chords'];
+}
+
+/** How a part's notes are written when the song doesn't say: piano/keys staff, drums/vocals none, rest tab. */
+export function notationOf(song: Song, partId: string): StaffKind | 'none' {
+  const part = song.parts?.[partId];
+  if (part?.notation) return part.notation;
+  const s = `${partId} ${part?.name ?? ''}`.toLowerCase();
+  if (/drum|bic|voc|sing|zpev|zpěv/.test(s)) return 'none';
+  if (/piano|keys|klav|synth|organ/.test(s)) return 'staff';
+  return 'tab';
+}
+
+export function stringsOf(song: Song, partId: string): number {
+  const part = song.parts?.[partId];
+  return part?.strings ?? (/bass|basa/i.test(`${partId} ${part?.name ?? ''}`) ? 4 : 6);
 }
 
 /** Layers one part shows in one section. */
@@ -156,7 +174,14 @@ export interface Row {
   line?: Line;
   /** Short cue for this person in this section, e.g. "stop on 4". */
   cue?: string;
+  /** Notes rows: a few bars of one part's notation. */
+  notes?: { partId: string; partName: string; kind: StaffKind; strings: number; staves: StaffNotes[]; error?: string };
+  /** Lyric / chord lines sung or played during a notes row (shown under the notes). */
+  under?: Line[];
 }
+
+/** Bars per notes row. */
+export const BARS_PER_ROW = 4;
 
 /** Turns the song into the list of rows one person's screen shows, in playing order. */
 export function rowsFor(song: Song, tl: Timeline, person: string | null): Row[] {
@@ -167,7 +192,44 @@ export function rowsFor(song: Song, tl: Timeline, person: string | null): Row[] 
     const layers = personView(song, person, sec);
     const cue = cueFor(sec, parts);
     const heading = pass.passes > 1 ? `${pass.name} (${pass.pass}/${pass.passes})` : pass.name;
-    const lines = parseLines(sec.lines, pass.bars).filter((l) => showsLine(l, layers));
+    const allLines = parseLines(sec.lines, pass.bars);
+    const noteParts = layers.includes('notes')
+      ? parts.filter((p) => sec.notes?.[p] !== undefined && notationOf(song, p) !== 'none' && partView(song, p, sec).includes('notes'))
+      : [];
+    if (noteParts.length) {
+      const sheets = noteParts.map((p) => {
+        try {
+          return { p, staves: stavesOf(sec.notes![p], notationOf(song, p) as StaffKind) };
+        } catch (e) {
+          return { p, staves: [] as StaffNotes[], error: (e as Error).message };
+        }
+      });
+      const words = layers.includes('lyrics') || layers.includes('chords');
+      for (let a = 0; a < pass.bars; a += BARS_PER_ROW) {
+        const n = Math.min(BARS_PER_ROW, pass.bars - a);
+        sheets.forEach((sh, k) => {
+          rows.push({
+            passIndex,
+            firstBar: pass.firstBar + a,
+            bars: n,
+            heading: a === 0 && k === 0 ? heading : undefined,
+            layers,
+            cue: a === 0 && k === 0 ? cue : undefined,
+            notes: {
+              partId: sh.p,
+              partName: partName(song, sh.p),
+              kind: notationOf(song, sh.p) as StaffKind,
+              strings: stringsOf(song, sh.p),
+              staves: sh.staves.map((st) => ({ ...st, bars: st.bars.slice(a, a + n) })),
+              error: sh.error,
+            },
+            under: words && k === sheets.length - 1 ? allLines.filter((l) => l.bar < a + n && l.bar + Math.max(1, l.bars) > a && !l.barChords) : undefined,
+          });
+        });
+      }
+      return;
+    }
+    const lines = allLines.filter((l) => showsLine(l, layers));
     if (lines.length === 0) {
       rows.push({ passIndex, firstBar: pass.firstBar, bars: pass.bars, heading, layers, cue });
       return;

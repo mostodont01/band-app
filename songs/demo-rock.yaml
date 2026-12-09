@@ -35,6 +35,11 @@ sections:
   - name: Chorus
     bars: 8
     cues: { drums: crash on 1 }
+    view: { piano: [notes] }        # Martin reads piano notes here (the lyrics show under them)
+    notes:
+      piano:
+        rh: w (F4 A4 C5) | (G4 B4 D5) | (E4 G4 C5) | (E4 A4 C5) | (F4 A4 C5) | (G4 B4 D5) | h (E4 G4 C5) (E4 G4 C5) | w (E4 G4 C5)
+        lh: h F2 C3 | G2 D3 | C3 G3 | A2 E3 | F2 C3 | G2 D3 | C3 G3 | w C3
     lines: |
       [F]Play it [G]louder, [C]play it [Am]again
       [F]Hold the [G]beat until the [C]end
@@ -56,6 +61,10 @@ sections:
     bpm: 100                        # tempo change: slower bridge
     cue: everyone quiet
     view: { bass: [notes], acoustic: [notes] }
+    notes:
+      # tab: fret/string, string 1 = the highest; durations w h q e s (+ "." dotted), r = rest
+      bass: q 0/3 0/3 0/3 0/3 | 0/3 3/3 0/3 3/3 | 1/4 1/4 1/4 1/4 | 3/4 3/4 e 3/4 5/4 7/4 5/4
+      acoustic: e 0/5 2/4 2/3 1/2 0/1 1/2 2/3 2/4 | 0/5 2/4 2/3 1/2 0/1 1/2 2/3 2/4 | 1/6 3/5 3/4 2/3 1/2 1/1 2/3 3/4 | h (3/6 2/5 0/4 0/3 0/2 3/1) r
     lines: |
       | Am | Am | F | G |
   - name: Chorus

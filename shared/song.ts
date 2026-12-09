@@ -1,5 +1,6 @@
 // Song model shared by server and clients.
 
+import type { PartNotes } from './notation';
 import { LAYERS, type Layer, type PartDef } from './parts';
 
 export interface Section {
@@ -21,6 +22,8 @@ export interface Section {
   cues?: Record<string, string>;
   /** View overrides for this section per part, e.g. { bass: [notes], piano: [lyrics] }. */
   view?: Record<string, Layer[]>;
+  /** Notes per part: tab/staff text (see shared/notation.ts), piano as { rh, lh }. */
+  notes?: Record<string, PartNotes>;
 }
 
 export interface Song {

@@ -150,6 +150,16 @@ button.toggle.on { background: var(--beat); border-color: var(--beat); color: #0
 .chart-bar:last-child { border-right: 2px solid var(--muted); }
 .notes-soon { font-size: 0.45em; color: var(--muted); margin-top: 4px; }
 
+/* Notes rows (tab / piano staff). */
+.notes-row { padding-top: 6px; }
+.notes-part { font-size: 0.45em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.notation { width: 100%; }
+.notation svg { display: block; max-height: 42vh; }
+.notation .hl path, .notation .hl text { fill: var(--beat) !important; stroke: var(--beat) !important; }
+.notation .hl text { font-weight: bold; stroke-width: 0.6px; }
+.notes-error { color: var(--warn); font-size: 0.6em; }
+.under { font-size: 0.75em; display: flex; flex-direction: column; gap: 2px; }
+
 /* Section blocks (the drummer's map): section name big + one box per bar. */
 .section-row .row-heading { font-size: 1em; color: var(--text); text-transform: none; letter-spacing: 0; }
 .section-row .cue { font-size: 0.6em; }
