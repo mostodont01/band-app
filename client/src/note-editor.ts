@@ -290,10 +290,10 @@ export class NoteEditor {
       for (let i = 0; i < t.strings; i++) if (Math.abs(st.stave.getYForLine(i) - y) < Math.abs(st.stave.getYForLine(best) - y)) best = i;
       this.string = best + 1;
     }
+    e.preventDefault();
+    this.el.focus({ preventScroll: true }); // at once: keys typed right after the click must land here
     this.buildToolbar();
     this.drawCursor();
-    setTimeout(() => this.el.focus());
-    e.preventDefault();
   }
 
   // ---- input --------------------------------------------------------------------------------
