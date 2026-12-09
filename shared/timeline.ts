@@ -84,6 +84,10 @@ export interface TransportState {
   countInBeatDur: number;
   /** Playback speed, 1 = normal, 0.8 = practice at 80 %. */
   rate: number;
+  /** Semitones the chords are moved up (+) or down (-) for everyone. */
+  transpose: number;
+  /** Concert lock: only the conductor (laptop) may control playback. */
+  locked: boolean;
 }
 
 export const STOPPED: TransportState = {
@@ -94,6 +98,8 @@ export const STOPPED: TransportState = {
   countInBeats: 0,
   countInBeatDur: 0.5,
   rate: 1,
+  transpose: 0,
+  locked: false,
 };
 
 export type Position =

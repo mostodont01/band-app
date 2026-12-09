@@ -10,17 +10,23 @@
     <header class="topbar">
       <span class="status" id="status" title="Connection"></span>
       <span class="title" id="title">Connecting…</span>
+      <select id="person" title="Whose part to show on this screen"></select>
       <button id="play" class="primary" title="Space">▶ Play</button>
       <button id="stop" title="Esc">■ Stop</button>
+      <button id="next" title="→ / PageDown (foot pedal)">⏭ Next song</button>
       <button id="click" class="toggle" title="Headphone click (C)">🔈 Click</button>
+      <button id="lock" class="toggle" title="Concert: only this laptop can control">🔒 Concert lock</button>
     </header>
     <div class="conductor-layout">
       <aside class="panel">
         <h2>Songs <small>↑ ↓</small></h2>
         <ol id="songs" class="songs"></ol>
+        <h2>Practice</h2>
+        <div id="settings" class="settings inline"></div>
         <h2>Devices</h2>
         <ul id="devices" class="devices"></ul>
-        <p class="hint">Space = play/stop · Esc = stop · C = click on/off · click a section to play from there</p>
+        <p class="hint">Space = play/stop · Esc = stop · → or PageDown = next song + play · C = click ·
+          click a section in the map to play from there</p>
       </aside>
       <main class="stage" id="stage"></main>
     </div>

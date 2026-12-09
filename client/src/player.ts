@@ -1,35 +1,67 @@
 import './style.css';
-import { ROLES, type Role } from '../../shared/song';
+import { members } from '../../shared/parts';
 import { Clicker } from './click';
+import { Controls, settings } from './controls';
 import { Band, store } from './net';
 import { StageView } from './stage';
 
-const roleSelect = document.getElementById('role') as HTMLSelectElement;
-const savedRole = store.get('band.role');
-let role: Role | null = savedRole && (ROLES as readonly string[]).includes(savedRole) ? (savedRole as Role) : null;
-roleSelect.value = role ?? '';
+// ?person=David (used by the whole-band test page) wins over the saved choice.
+const urlPerson = new URLSearchParams(location.search).get('person');
+let person: string | null = urlPerson ?? (store.get('band.person') || null);
 
-const band = new Band(() => ({ type: 'hello', role, conductor: false }));
-new StageView(document.getElementById('stage')!, band);
+const band = new Band(() => ({ type: 'hello', person, conductor: false }));
 const clicker = new Clicker(band);
+const $ = (id: string) => document.getElementById(id)!;
 
-roleSelect.onchange = () => {
-  role = (roleSelect.value || null) as Role | null;
-  store.set('band.role', role ?? '');
-  band.sayHello();
-};
+const stage = new StageView($('stage'), band, {
+  person: () => person,
+  lineMode: () => settings.lineMode,
+  onPassClick: (i) => (band.state.locked ? undefined : controls.play(i)),
+});
+const controls = new Controls(band, clicker, () => stage.refresh());
+controls.bindKeys($('click'));
+const updatePanel = controls.buildPanel($('settings'));
 
-const clickBtn = document.getElementById('click')!;
-clickBtn.onclick = () => {
+$('play').onclick = () => controls.play();
+$('stop').onclick = () => controls.stop();
+$('next').onclick = () => controls.next();
+$('click').onclick = () => {
   clicker.toggle();
-  clickBtn.classList.toggle('on', clicker.enabled);
+  $('click').classList.toggle('on', clicker.enabled);
+};
+$('gear').onclick = () => {
+  $('settings').hidden = !$('settings').hidden;
+  $('gear').classList.toggle('on', !$('settings').hidden);
 };
 
-const statusEl = document.getElementById('status')!;
-const titleEl = document.getElementById('title')!;
+const personSelect = $('person') as HTMLSelectElement;
+personSelect.onchange = () => {
+  person = personSelect.value || null;
+  if (!urlPerson) store.set('band.person', person ?? '');
+  band.sayHello();
+  stage.refresh();
+};
+
+let shownMembers = '';
 band.onChange(() => {
-  statusEl.classList.toggle('ok', band.connected);
-  titleEl.textContent = band.connected ? band.song?.title ?? 'No song selected' : 'Reconnecting…';
+  $('status').classList.toggle('ok', band.connected);
+  $('title').textContent = band.connected ? (band.song?.title ?? 'No song selected') : 'Reconnecting…';
+  $('transport').hidden = band.state.locked;
+  $('locked').hidden = !band.state.locked;
+  $('play').textContent = band.state.playing ? '↻' : '▶';
+  document.body.classList.toggle('playing', band.state.playing);
+
+  const names = members(band.songs);
+  if (person && !names.some((n) => n.toLowerCase() === person!.toLowerCase())) names.push(person);
+  const key = names.join('|');
+  if (key !== shownMembers) {
+    shownMembers = key;
+    personSelect.replaceChildren(
+      new Option('Who are you?', ''),
+      ...names.map((n) => new Option(n, n, false, n.toLowerCase() === person?.toLowerCase())),
+    );
+  }
+  updatePanel();
 });
 
 band.connect();

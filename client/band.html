@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Band – whole band test view</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; }
+      body { display: grid; gap: 4px; grid-template-columns: repeat(var(--cols, 3), 1fr); grid-auto-rows: 1fr; }
+      iframe { width: 100%; height: 100%; border: 0; background: #0b0d10; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      // Every screen of the band in one window: the conductor + one player per person in the songs.
+      // Open this on the laptop to try changes without any tablet.
+      const songs = await new Promise((resolve) => {
+        const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+        ws.onmessage = (e) => {
+          const m = JSON.parse(e.data);
+          if (m.type === 'songs') { resolve(m.songs); ws.close(); }
+        };
+      });
+      const people = [];
+      for (const s of songs) for (const n of Object.keys(s.lineup ?? {})) if (!people.includes(n)) people.push(n);
+      const frames = ['/conductor.html', ...people.map((p) => `/?person=${encodeURIComponent(p)}`)];
+      document.body.style.setProperty('--cols', String(Math.ceil(Math.sqrt(frames.length))));
+      for (const src of frames) document.body.append(Object.assign(document.createElement('iframe'), { src }));
+    </script>
+  </body>
+</html>

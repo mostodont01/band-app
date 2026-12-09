@@ -10,18 +10,17 @@
     <header class="topbar">
       <span class="status" id="status" title="Connection"></span>
       <span class="title" id="title">Connecting…</span>
-      <label class="role">I play
-        <select id="role">
-          <option value="">—</option>
-          <option value="drums">Drums</option>
-          <option value="guitar">Guitar</option>
-          <option value="bass">Bass</option>
-          <option value="keys">Keys</option>
-          <option value="vocals">Vocals</option>
-        </select>
-      </label>
-      <button id="click" class="toggle" title="Metronome click on this device (for earbuds)">🔈 Click</button>
+      <select id="person" title="Who is using this screen"></select>
+      <span class="transport" id="transport">
+        <button id="play" title="Play / restart (Space)">▶</button>
+        <button id="stop" title="Stop (Esc)">■</button>
+        <button id="next" title="Next song and play (→ / PageDown)">⏭</button>
+      </span>
+      <span class="locked" id="locked" hidden>🔒 concert</span>
+      <button id="click" class="toggle" title="Metronome click on this device (for earbuds)">🔈</button>
+      <button id="gear" class="toggle" title="Key, tempo, lines, text size">⚙</button>
     </header>
+    <div class="settings" id="settings" hidden></div>
     <main class="stage" id="stage"></main>
     <script type="module" src="/src/player.ts"></script>
   </body>

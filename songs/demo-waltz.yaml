@@ -3,13 +3,39 @@ artist: The Band
 bpm: 90
 timeSignature: [3, 4]
 countInBars: 2
+
+parts:
+  electric: { name: Electric guitar, notation: tab }
+  bass:     { name: Bass, notation: tab }
+  vocals:   { name: Vocals }
+  drums:    { name: Drums }
+
+# Vojta and David swap here: the screens show "Switch instruments" before the song.
+lineup:
+  Vojta:   [electric]
+  David:   [bass]
+  Singer:  [vocals]
+  Drummer: [drums]
+
 sections:
   - name: Intro
     bars: 4
+    view: { electric: [notes] }
+    lines: |
+      | D | A | Bm | G |
   - name: Verse
     bars: 8
+    lines: |
+      [D]One two three and the [A]floor goes round
+      [Bm]Slowly we turn to the [G]sound
   - name: Chorus
     bars: 8
     repeat: 2
+    view: { bass: [chords] }
+    lines: |
+      [G]Round and [D]round
+      [A]Never touching the [D]ground
   - name: Outro
     bars: 4
+    lines: |
+      | D | A | D | D |

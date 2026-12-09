@@ -23,6 +23,8 @@ const playing = (over: Partial<TransportState> = {}): TransportState => ({
   countInBeats: 4,
   countInBeatDur: 0.5,
   rate: 1,
+  transpose: 0,
+  locked: false,
   ...over,
 });
 

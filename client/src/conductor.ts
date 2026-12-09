@@ -1,61 +1,68 @@
 import './style.css';
+import { members } from '../../shared/parts';
 import { Clicker } from './click';
-import { Band } from './net';
+import { Controls, settings } from './controls';
+import { Band, store } from './net';
 import { el, StageView } from './stage';
 
-const band = new Band(() => ({ type: 'hello', role: 'drums', conductor: true, name: 'Conductor' }));
+let person: string | null = store.get('band.conductorPerson') || null;
+const band = new Band(() => ({ type: 'hello', person, conductor: true }));
 const clicker = new Clicker(band);
-new StageView(document.getElementById('stage')!, band, {
-  onPassClick: (fromPass) => play(fromPass),
+const $ = (id: string) => document.getElementById(id)!;
+
+const stage = new StageView($('stage'), band, {
+  person: () => person,
+  lineMode: () => settings.lineMode,
+  onPassClick: (i) => controls.play(i),
 });
+const controls = new Controls(band, clicker, () => stage.refresh(), true);
+controls.bindKeys($('click'));
+const updatePanel = controls.buildPanel($('settings'));
 
-function play(fromPass?: number) {
-  clicker.enable(); // pressing play is a user gesture, so audio is allowed now
-  updateClickBtn();
-  band.command({ kind: 'play', fromPass });
-}
-const stop = () => band.command({ kind: 'stop' });
-const togglePlay = () => (band.state.playing ? stop() : play());
-
-function selectRelative(delta: number) {
-  if (!band.songs.length) return;
-  const i = band.songs.findIndex((s) => s.id === band.state.songId);
-  const next = band.songs[Math.min(band.songs.length - 1, Math.max(0, i + delta))];
-  band.command({ kind: 'select', songId: next.id });
-}
-
-const clickBtn = document.getElementById('click')!;
-const updateClickBtn = () => clickBtn.classList.toggle('on', clicker.enabled);
-clickBtn.onclick = () => {
+const updateClickBtn = () => $('click').classList.toggle('on', clicker.enabled);
+$('click').onclick = () => {
   clicker.toggle();
   updateClickBtn();
 };
-document.getElementById('play')!.onclick = () => play();
-document.getElementById('stop')!.onclick = stop;
+$('play').onclick = () => {
+  controls.play();
+  updateClickBtn();
+};
+$('stop').onclick = () => controls.stop();
+$('next').onclick = () => {
+  controls.next();
+  updateClickBtn();
+};
+$('lock').onclick = () => band.command({ kind: 'lock', locked: !band.state.locked });
+window.addEventListener('keydown', () => setTimeout(updateClickBtn));
 
-window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-  if (e.code === 'Space') togglePlay();
-  else if (e.code === 'Escape') stop();
-  else if (e.code === 'ArrowDown') selectRelative(1);
-  else if (e.code === 'ArrowUp') selectRelative(-1);
-  else if (e.code === 'KeyC') clickBtn.click();
-  else return;
-  e.preventDefault();
-});
+const personSelect = $('person') as HTMLSelectElement;
+personSelect.onchange = () => {
+  person = personSelect.value || null;
+  store.set('band.conductorPerson', person ?? '');
+  band.sayHello();
+  stage.refresh();
+};
 
-const statusEl = document.getElementById('status')!;
-const titleEl = document.getElementById('title')!;
-const songsEl = document.getElementById('songs')!;
-const devicesEl = document.getElementById('devices')!;
-const playBtn = document.getElementById('play')!;
-
+let shownMembers = '';
 band.onChange(() => {
-  statusEl.classList.toggle('ok', band.connected);
-  titleEl.textContent = band.connected ? band.song?.title ?? 'No song selected' : 'Server not reachable…';
-  playBtn.textContent = band.state.playing ? '↻ Restart' : '▶ Play';
+  $('status').classList.toggle('ok', band.connected);
+  $('title').textContent = band.connected ? (band.song?.title ?? 'No song selected') : 'Server not reachable…';
+  $('play').textContent = band.state.playing ? '↻ Restart' : '▶ Play';
+  $('lock').classList.toggle('on', band.state.locked);
+  document.body.classList.toggle('playing', band.state.playing);
 
-  songsEl.replaceChildren(
+  const names = members(band.songs);
+  const key = names.join('|');
+  if (key !== shownMembers) {
+    shownMembers = key;
+    personSelect.replaceChildren(
+      new Option('Show: everything', ''),
+      ...names.map((n) => new Option(`Show: ${n}`, n, false, n === person)),
+    );
+  }
+
+  $('songs').replaceChildren(
     ...band.songs.map((s) => {
       const li = el('li', s.id === band.state.songId ? 'active' : '');
       li.textContent = s.title;
@@ -66,16 +73,17 @@ band.onChange(() => {
   );
 
   const players = band.clients.filter((c) => !c.conductor);
-  devicesEl.replaceChildren(
+  $('devices').replaceChildren(
     ...(players.length
       ? players.map((c) => {
           const li = el('li');
-          li.textContent = `${c.role ?? 'no role yet'} `;
+          li.textContent = `${c.person ?? 'nobody picked yet'} `;
           li.append(Object.assign(el('small'), { textContent: c.address }));
           return li;
         })
       : [Object.assign(el('li', 'muted'), { textContent: 'No other devices connected' })]),
   );
+  updatePanel();
 });
 
 band.connect();

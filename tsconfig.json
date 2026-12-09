@@ -9,5 +9,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["server", "shared", "client/src", "vite.config.ts"]
+  "include": ["server", "shared", "client/src", "tests", "vite.config.ts"]
 }

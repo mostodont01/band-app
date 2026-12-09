@@ -17,11 +17,15 @@ export class Clicker {
 
   constructor(private band: Band) {}
 
-  /** Must be called from a click/tap (browsers only allow audio after a user gesture). */
-  enable(): void {
-    if (this.enabled) return;
+  /** Creates/resumes the audio context. Call from a click/tap: browsers only allow audio after one. */
+  unlockAudio(): void {
     this.ctx ??= new AudioContext({ latencyHint: 'interactive' });
     void this.ctx.resume();
+  }
+
+  enable(): void {
+    if (this.enabled) return;
+    this.unlockAudio();
     this.enabled = true;
     this.seenVersion = -1;
     this.timer = window.setInterval(() => this.tick(), TICK_MS);

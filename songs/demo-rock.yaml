@@ -1,26 +1,72 @@
-# Demo song. Edit this file while the server runs — every screen updates by itself.
+# Demo song. Edit this file while the server runs: every screen updates by itself.
 title: Demo Rock Song
 artist: The Band
 bpm: 120
 timeSignature: [4, 4]
 countInBars: 1
+
+# The parts of this song. notation: tab (guitars, bass) or staff (piano); the note editor comes later.
+parts:
+  acoustic: { name: Acoustic guitar, notation: tab }
+  bass:     { name: Bass, notation: tab }
+  vocals:   { name: Vocals }
+  piano:    { name: Piano, notation: staff, view: [chords] }
+  drums:    { name: Drums }          # drums show the song map by default
+
+# Who plays what in THIS song (names are the people, not instruments).
+lineup:
+  David:   [acoustic]
+  Vojta:   [bass]
+  Singer:  [vocals, piano]
+  Drummer: [drums]
+
 sections:
   - name: Intro
     bars: 4
+    lines: |
+      | C | G | Am | F |
   - name: Verse
     bars: 8
+    lines: |
+      [C]Lights are low and the [G]room is loud
+      [Am]Somebody counts us [F]in
+      [C]Every face in a [G]friendly crowd
+      [Am]This is where we be[F]gin
   - name: Chorus
     bars: 8
+    cues: { drums: crash on 1 }
+    lines: |
+      [F]Play it [G]louder, [C]play it [Am]again
+      [F]Hold the [G]beat until the [C]end
   - name: Verse
     bars: 8
+    view: { piano: [lyrics] }       # the singer only sings here, no piano
+    lines: |
+      [C]Strings are warm and the [G]drums are tight
+      [Am]Nobody looks a[F]way
+      [C]Half a song and the [G]whole of night
+      [Am]Nothing left to [F]say
   - name: Chorus
     bars: 8
+    lines: |
+      [F]Play it [G]louder, [C]play it [Am]again
+      [F]Hold the [G]beat until the [C]end
   - name: Bridge
     bars: 4
-    bpm: 100          # tempo change: slower bridge
+    bpm: 100                        # tempo change: slower bridge
+    cue: everyone quiet
+    view: { bass: [notes], acoustic: [notes] }
+    lines: |
+      | Am | Am | F | G |
   - name: Chorus
     bars: 8
     bpm: 120
-    repeat: 2         # chorus twice
+    repeat: 2                       # chorus twice
+    lines: |
+      [F]Play it [G]louder, [C]play it [Am]again
+      [F]Hold the [G]beat until the [C]end
   - name: Outro
     bars: 4
+    cue: stop on 1 of the last bar
+    lines: |
+      | C | G | F | C |

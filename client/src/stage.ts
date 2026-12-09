@@ -1,34 +1,51 @@
-// The big on-stage display shared by player and conductor pages: beat blinker, beat dots,
-// current section, bar counter, "next section" warning and the song structure list.
-// Drawn every animation frame, but only touches the DOM when something actually changed
-// (keeps old school notebooks smooth).
+// The stage screen shared by player and conductor pages:
+//   info bar (section, bar, "next: X in N", big beat number) · the person's part in the middle
+//   (chords / lyrics / section blocks, 3 rows, line turns) · song map strip at the bottom ·
+//   the screen edge flashes on every beat.
+// Drawn every animation frame, but only touches the DOM when something changed (keeps old
+// school notebooks smooth).
 
+import { lineupChanges, partName, partsOf, rowAt, rowsFor, transposeChord, type Row } from '../../shared/parts';
+import type { Song } from '../../shared/song';
 import { positionAt, type Position, type Timeline } from '../../shared/timeline';
 import type { Band } from './net';
 
+export type LineMode = 'top' | 'middle' | 'smooth';
+
 export interface StageOptions {
-  /** Called when a section in the structure list is clicked (conductor: play from there). */
+  /** Called when a section in the map is clicked (play from there). Omit to make the map read-only. */
   onPassClick?: (passIndex: number) => void;
+  /** Whose part to show (null = everything: chords + lyrics). */
+  person: () => string | null;
+  lineMode: () => LineMode;
 }
 
 export class StageView {
   private el = {
-    blinker: div('blinker'),
-    dots: div('dots'),
+    edge: div('edge'),
+    info: div('info'),
     section: div('section-name'),
     bar: div('bar-count'),
     next: div('next'),
-    list: el('ol', 'structure'),
+    beat: div('beat-number'),
+    part: div('part'),
+    rows: div('rows'),
+    banner: div('banner'),
+    map: div('map'),
   };
-  private builtFor: Timeline | undefined;
+  private built = '';
+  private rows: Row[] = [];
+  private rowEls: HTMLElement[] = [];
   private shown: Record<string, string> = {};
-  private dotCount = -1;
+  private activeRow = -2;
   private activePass = -2;
 
-  constructor(root: HTMLElement, private band: Band, private opts: StageOptions = {}) {
-    const main = div('stage-main');
-    main.append(this.el.blinker, this.el.dots, this.el.section, this.el.bar, this.el.next);
-    root.append(main, this.el.list);
+  constructor(root: HTMLElement, private band: Band, private opts: StageOptions) {
+    const left = div('info-text');
+    left.append(this.el.section, this.el.bar);
+    this.el.info.append(left, this.el.next, this.el.beat);
+    this.el.part.append(this.el.rows, this.el.banner);
+    root.append(this.el.edge, this.el.info, this.el.part, this.el.map);
     const loop = () => {
       this.frame();
       requestAnimationFrame(loop);
@@ -36,39 +53,48 @@ export class StageView {
     requestAnimationFrame(loop);
   }
 
+  /** Forces a rebuild (person or settings changed). */
+  refresh(): void {
+    this.built = '';
+  }
+
   private frame() {
     const band = this.band;
     const song = band.song;
     const tl = band.timeline(song);
-    if (tl !== this.builtFor) this.buildList(tl);
+    const person = this.opts.person();
+    const key = `${band.version}|${person}|${this.opts.lineMode()}`;
+    if (key !== this.built) this.build(song, tl, person, key);
     if (!song || !tl) {
-      this.set('section', song === undefined && band.songs.length === 0 ? 'No songs loaded' : '');
+      this.set('section', band.songs.length === 0 ? 'No songs loaded' : 'No song selected');
       this.set('bar', '');
       this.set('next', '');
-      this.setDots(0, -1);
-      this.blink(0, false);
+      this.set('beat', '');
+      this.flash(1, false);
       return;
     }
     const pos: Position = positionAt(tl, band.state, band.serverNow());
+    let bar = -1;
+    let barProgress = 0;
     switch (pos.phase) {
       case 'stopped':
       case 'waiting':
         this.set('section', pos.phase === 'waiting' ? 'Get ready…' : song.title);
-        this.set('bar', pos.phase === 'waiting' ? '' : `${tl.passes.length} sections · ${song.bpm} BPM`);
+        this.set('bar', pos.phase === 'waiting' ? '' : summary(song, band.state.transpose, band.state.rate));
         this.set('next', '');
-        this.setDots(tl.bars[0]?.beats ?? 4, -1);
-        this.blink(0, false);
-        this.setActive(-1);
+        this.set('beat', '');
+        this.flash(1, false);
+        bar = band.state.playing ? startBar(tl, band.state.startSongTime) : -1;
         break;
       case 'countin': {
-        const perBar = tl.bars[0] ? Math.max(1, beatsPerBarAtStart(tl, band.state.startSongTime)) : 4;
+        const perBar = tl.bars[startBar(tl, band.state.startSongTime)]?.beats ?? 4;
         const first = tl.passes.find((p) => p.start >= band.state.startSongTime - 1e-9);
-        this.set('section', `${(pos.beat % perBar) + 1}`);
+        this.set('section', first ? passLabel(first) : '');
         this.set('bar', 'count-in');
-        this.set('next', first ? `FIRST: ${passLabel(first)}` : '');
-        this.setDots(perBar, pos.beat % perBar);
-        this.blink(pos.beatPhase, pos.beat % perBar === 0);
-        this.setActive(-1);
+        this.set('next', '');
+        this.set('beat', String((pos.beat % perBar) + 1));
+        this.flash(pos.beatPhase, pos.beat % perBar === 0);
+        bar = startBar(tl, band.state.startSongTime);
         break;
       }
       case 'playing': {
@@ -81,89 +107,226 @@ export class StageView {
         else if (barsLeft === 1) this.set('next', `▶ ${passLabel(nextPass)}`);
         else this.set('next', `next: ${passLabel(nextPass)} in ${barsLeft}`);
         this.el.next.classList.toggle('soon', barsLeft === 1);
-        this.setDots(pos.bar.beats, pos.beat);
-        this.blink(pos.beatPhase, pos.beat === 0);
-        this.setActive(pos.bar.passIndex);
+        this.set('beat', String(pos.beat + 1));
+        this.flash(pos.beatPhase, pos.beat === 0);
+        bar = pos.bar.index;
+        barProgress = (pos.beat + pos.beatPhase) / pos.bar.beats;
         break;
       }
       case 'ended':
         this.set('section', 'End');
         this.set('bar', song.title);
         this.set('next', '');
-        this.setDots(0, -1);
-        this.blink(0, false);
-        this.setActive(-1);
+        this.set('beat', '');
+        this.flash(1, false);
         break;
+    }
+    this.el.banner.hidden = band.state.playing;
+    this.setActiveRow(bar < 0 ? -1 : rowAt(this.rows, bar), bar, barProgress);
+    this.setActivePass(bar < 0 ? -1 : (tl.bars[bar]?.passIndex ?? -1));
+  }
+
+  // ---- building -----------------------------------------------------------------------------
+
+  private build(song: Song | undefined, tl: Timeline | undefined, person: string | null, key: string) {
+    this.built = key;
+    this.activeRow = -2;
+    this.activePass = -2;
+    this.el.part.dataset.mode = this.opts.lineMode();
+    this.rows = song && tl ? rowsFor(song, tl, person) : [];
+    const tr = this.band.state.transpose;
+    this.rowEls = this.rows.map((r) => renderRow(r, tr, tl!));
+    this.el.rows.replaceChildren(...this.rowEls);
+    this.el.rows.style.transform = '';
+    this.buildBanner(song, person);
+    this.buildMap(tl);
+  }
+
+  private buildBanner(song: Song | undefined, person: string | null) {
+    this.el.banner.replaceChildren();
+    if (!song?.lineup) return;
+    const songs = this.band.songs;
+    const prev = songs[songs.findIndex((s) => s.id === song.id) - 1];
+    if (person) {
+      const mine = partsOf(song, person).map((p) => partName(song, p));
+      this.el.banner.append(
+        Object.assign(div('you'), {
+          textContent: mine.length ? `You: ${mine.join(' + ')}` : 'You are not playing in this song',
+        }),
+      );
+    }
+    const changes = lineupChanges(prev, song).filter((c) => prev && c.from.length);
+    if (changes.length) {
+      const ul = el('ul', 'switches');
+      for (const c of changes) {
+        const li = el('li');
+        li.textContent = `${c.person}: ${c.from.join(' + ')} → ${c.to.join(' + ') || 'not playing'}`;
+        if (person && c.person.toLowerCase() === person.toLowerCase()) li.className = 'me';
+        ul.append(li);
+      }
+      this.el.banner.append(Object.assign(div('switch-title'), { textContent: 'Switch instruments' }), ul);
     }
   }
 
-  private set(key: keyof StageView['el'], text: string) {
+  private buildMap(tl: Timeline | undefined) {
+    this.el.map.replaceChildren(
+      ...(tl?.passes ?? []).map((p, i) => {
+        const b = div('map-pass');
+        b.style.flexGrow = String(p.bars);
+        b.textContent = passLabel(p);
+        b.title = `${passLabel(p)} · ${p.bars} bars${this.opts.onPassClick ? ' · click to play from here' : ''}`;
+        if (this.opts.onPassClick) {
+          b.classList.add('clickable');
+          b.onclick = () => this.opts.onPassClick!(i);
+        }
+        return b;
+      }),
+    );
+  }
+
+  // ---- per frame ----------------------------------------------------------------------------
+
+  private setActiveRow(index: number, bar: number, barProgress: number) {
+    const mode = this.opts.lineMode();
+    if (index !== this.activeRow) {
+      this.activeRow = index;
+      this.rowEls.forEach((r, i) => {
+        r.classList.toggle('active', i === index);
+        r.classList.toggle('done', index >= 0 && i < index);
+      });
+      if (mode !== 'smooth') this.scrollTo(mode === 'middle' ? index - 1 : index, 0);
+    }
+    const row = this.rows[index];
+    const rowEl = this.rowEls[index];
+    if (!row || !rowEl) {
+      if (mode === 'smooth' && index < 0) this.scrollTo(-1, 0);
+      return;
+    }
+    // Bar boxes of section blocks (the drummer's map rows).
+    const cells = rowEl.querySelector('.cells');
+    if (cells) {
+      const k = String(bar - row.firstBar);
+      if (cells.getAttribute('data-on') !== k) {
+        cells.setAttribute('data-on', k);
+        [...cells.children].forEach((c, i) => {
+          c.classList.toggle('on', i === bar - row.firstBar);
+          c.classList.toggle('past', i < bar - row.firstBar);
+        });
+      }
+    }
+    const progress = Math.min(1, (bar - row.firstBar + barProgress) / Math.max(1, row.bars));
+    const fill = rowEl.querySelector<HTMLElement>('.progress');
+    if (fill) fill.style.transform = `scaleX(${progress.toFixed(3)})`;
+    if (mode === 'smooth') this.scrollTo(index - 1, progress);
+  }
+
+  /** Puts row `index` at the top of the part area (plus a fraction towards the next row). */
+  private scrollTo(index: number, frac: number) {
+    const top = (i: number) => (i <= 0 ? 0 : (this.rowEls[i]?.offsetTop ?? 0));
+    const y = index < 0 ? 0 : top(index) + (top(index + 1) - top(index)) * frac;
+    const t = `translateY(${-Math.round(y)}px)`;
+    if (this.shown.scroll !== t) {
+      this.shown.scroll = t;
+      this.el.rows.style.transform = t;
+    }
+  }
+
+  private setActivePass(passIndex: number) {
+    if (passIndex === this.activePass) return;
+    this.activePass = passIndex;
+    [...this.el.map.children].forEach((b, i) => {
+      b.classList.toggle('active', i === passIndex);
+      b.classList.toggle('done', passIndex >= 0 && i < passIndex);
+    });
+  }
+
+  private set(key: 'section' | 'bar' | 'next' | 'beat', text: string) {
     if (this.shown[key] === text) return;
     this.shown[key] = text;
     this.el[key].textContent = text;
     if (key === 'next' && !text) this.el.next.classList.remove('soon');
   }
 
-  private blink(beatPhase: number, downbeat: boolean) {
+  private flash(beatPhase: number, downbeat: boolean) {
     // Flash at the start of each beat and fade out over the first ~third of it.
     const v = Math.max(0, 1 - beatPhase * 3);
     const key = `${v.toFixed(2)}|${downbeat}`;
-    if (this.shown.blink === key) return;
-    this.shown.blink = key;
-    this.el.blinker.style.opacity = String(0.08 + 0.92 * v);
-    this.el.blinker.classList.toggle('downbeat', downbeat);
+    if (this.shown.flash === key) return;
+    this.shown.flash = key;
+    this.el.edge.style.opacity = (v * (downbeat ? 1 : 0.6)).toFixed(2);
+    this.el.edge.classList.toggle('downbeat', downbeat);
+    this.el.beat.classList.toggle('downbeat', downbeat && v > 0);
   }
+}
 
-  private setDots(count: number, active: number) {
-    if (count !== this.dotCount) {
-      this.dotCount = count;
-      this.el.dots.replaceChildren(...Array.from({ length: count }, () => div('dot')));
-      this.shown.dot = '';
-    }
-    const key = String(active);
-    if (this.shown.dot === key) return;
-    this.shown.dot = key;
-    [...this.el.dots.children].forEach((d, i) => d.classList.toggle('on', i === active));
+// ---- row rendering -------------------------------------------------------------------------
+
+function renderRow(row: Row, transpose: number, tl: Timeline): HTMLElement {
+  const r = div('row');
+  if (row.heading) {
+    const h = div('row-heading');
+    h.append(Object.assign(el('span'), { textContent: row.heading }));
+    if (row.cue) h.append(Object.assign(el('span', 'cue'), { textContent: row.cue }));
+    r.append(h);
   }
-
-  private buildList(tl: Timeline | undefined) {
-    this.builtFor = tl;
-    this.activePass = -2;
-    this.el.list.replaceChildren(
-      ...(tl?.passes ?? []).map((p, i) => {
-        const li = el('li', 'pass');
-        li.innerHTML = `<span class="pass-name"></span><span class="pass-bars"></span>`;
-        li.children[0].textContent = passLabel(p);
-        li.children[1].textContent = `${p.bars} bars${p.bpm !== tl!.passes[i - 1]?.bpm && i > 0 ? ` · ${p.bpm} BPM` : ''}`;
-        if (this.opts.onPassClick) {
-          li.classList.add('clickable');
-          li.title = 'Play from here';
-          li.onclick = () => this.opts.onPassClick!(i);
-        }
-        return li;
-      }),
-    );
-  }
-
-  private setActive(passIndex: number) {
-    if (passIndex === this.activePass) return;
-    this.activePass = passIndex;
-    [...this.el.list.children].forEach((li, i) => {
-      li.classList.toggle('active', i === passIndex);
-      li.classList.toggle('done', passIndex >= 0 && i < passIndex);
+  const tr = (c: string) => transposeChord(c, transpose);
+  const chords = row.layers.includes('chords') || row.layers.includes('notes');
+  const lyrics = row.layers.includes('lyrics');
+  const line = row.line;
+  if (!line) {
+    // Section block: the drummer's map, or a section without chords/lyrics.
+    const block = div('block');
+    const cells = div('cells');
+    for (let i = 0; i < row.bars; i++) cells.append(div('cell'));
+    const bpm = tl.passes[row.passIndex].bpm;
+    const prevBpm = tl.passes[row.passIndex - 1]?.bpm;
+    block.append(cells);
+    if (prevBpm !== undefined && bpm !== prevBpm) block.append(Object.assign(div('tempo'), { textContent: `${bpm} BPM` }));
+    r.append(block);
+    r.classList.add('section-row');
+  } else if (line.barChords) {
+    const chart = div('chart');
+    for (const bar of line.barChords) chart.append(Object.assign(div('chart-bar'), { textContent: bar.map(tr).join(' ') || '%' }));
+    r.append(chart);
+  } else if (lyrics && chords && line.chords.length) {
+    const l = div('lyric with-chords');
+    // Text before the first chord (if any) gets an empty chord slot.
+    const starts = line.chords[0]?.at === 0 ? line.chords : [{ chord: '', at: 0 }, ...line.chords];
+    starts.forEach((c, i) => {
+      const end = starts[i + 1]?.at ?? line.text.length;
+      const seg = el('span', 'seg');
+      seg.append(
+        Object.assign(el('span', 'ch'), { textContent: c.chord ? tr(c.chord) : '' }),
+        Object.assign(el('span', 'ly'), { textContent: line.text.slice(c.at, end) || ' ' }),
+      );
+      l.append(seg);
     });
-    const active = this.el.list.children[passIndex] as HTMLElement | undefined;
-    active?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    r.append(l);
+  } else if (lyrics) {
+    r.append(Object.assign(div('lyric'), { textContent: line.text }));
+  } else {
+    r.append(Object.assign(div('chord-line'), { textContent: line.chords.map((c) => tr(c.chord)).join('   ') }));
   }
+  if (row.layers.includes('notes')) r.append(Object.assign(div('notes-soon'), { textContent: '♪ notes: editor coming, chords for now' }));
+  r.append(div('progress'));
+  return r;
+}
+
+function summary(song: Song, transpose: number, rate: number): string {
+  const bits = [`${song.bpm} BPM`];
+  if (song.artist) bits.unshift(song.artist);
+  if (transpose) bits.push(`transposed ${transpose > 0 ? '+' : ''}${transpose}`);
+  if (rate !== 1) bits.push(`tempo ${Math.round(rate * 100)} %`);
+  return bits.join(' · ');
 }
 
 function passLabel(p: { name: string; pass: number; passes: number }): string {
   return p.passes > 1 ? `${p.name} (${p.pass}/${p.passes})` : p.name;
 }
 
-function beatsPerBarAtStart(tl: Timeline, songTime: number): number {
-  const bar = tl.bars.find((b) => b.start >= songTime - 1e-9) ?? tl.bars[0];
-  return bar.beats;
+function startBar(tl: Timeline, songTime: number): number {
+  const i = tl.bars.findIndex((b) => b.start >= songTime - 1e-9);
+  return i < 0 ? 0 : i;
 }
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string): HTMLElementTagNameMap[K] {

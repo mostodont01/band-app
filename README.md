@@ -11,14 +11,19 @@ npm install        # once
 npm run dev        # starts the server on port 8080
 ```
 
-The terminal prints two kinds of address:
+The terminal prints the addresses:
 
 - **Conductor** (on the laptop): `http://localhost:8080/conductor.html`
-- **Players** (every other device on the same Wi-Fi): `http://<laptop-ip>:8080/`
+- **Whole band test view** (on the laptop): `http://localhost:8080/band.html`: the conductor plus
+  every person's screen side by side, so you can try changes without any tablet.
+- **Players** (every other device on the same Wi-Fi): `http://<laptop-ip>:8080/`, then pick who you are.
 
-On the conductor page: **Space** = play/stop, **Esc** = stop, **↑/↓** = choose song, **C** = click on/off,
-click a section on the right = play from that section (with count-in). The click plays on the laptop's
-audio output (your headphones). Players can switch on **🔈 Click** too, for anyone with earbuds.
+Keys (conductor and players): **Space** = play/stop, **Esc** = stop, **→ / PageDown** = next song and
+play (a Bluetooth page-turner foot pedal sends these), **↑/↓** = choose song, **C** = click on/off.
+Click a section in the map at the bottom to play from there (with count-in). ⚙ on a player (or the
+Practice box on the conductor) has key/transpose and practice tempo for everyone, plus line mode
+(playing line on top / in the middle / smooth scroll) and text size for that screen.
+**🔒 Concert lock** on the conductor: only the laptop can control.
 
 ## Songs
 
@@ -29,21 +34,41 @@ One YAML file per song in `songs/`. The server reloads them when you save, and e
 title: Demo Rock Song
 bpm: 120
 timeSignature: [4, 4]
-countInBars: 1
+parts:                       # the parts of this song
+  acoustic: { name: Acoustic guitar, notation: tab }
+  bass:     { name: Bass, notation: tab }
+  vocals:   { name: Vocals }
+  piano:    { name: Piano, notation: staff, view: [chords] }
+  drums:    { name: Drums }
+lineup:                      # who plays what in THIS song (people, not instruments)
+  David:   [acoustic]
+  Vojta:   [bass]
+  Singer:  [vocals, piano]
+  Drummer: [drums]
 sections:
   - name: Verse
     bars: 8
+    lines: |                 # "[C]lyrics" lines and/or "| C | G |" chord charts (one cell = one bar)
+      [C]Lights are low and the [G]room is loud
+      [Am]Somebody counts us [F]in
+    view: { piano: [lyrics] }   # this section only: the singer just sings
+    cues: { drums: crash on 1 }
   - name: Bridge
     bars: 4
-    bpm: 100        # tempo change from here on
-  - name: Chorus
-    bars: 8
-    repeat: 2
+    bpm: 100                 # tempo change from here on
+    cue: everyone quiet
+    lines: "| Am | Am | F | G |"
 ```
+
+**Views**: each part shows a mix of `map` (sections + bar boxes), `chords`, `lyrics`, `notes`.
+Defaults: drums → map, vocals → lyrics, everything else → chords; set `view:` on a part for the
+whole song or per section. A person sees all layers of their parts. Lyric lines share the section's
+bars evenly; end a line with `{2}` to make it last 2 bars. When the line-up changes between songs,
+every screen shows who switches instruments. `notes` needs the note editor (coming), chords show until then.
 
 ## Other commands
 
-- `npm test`: timing/sync tests
+- `npm test`: unit tests + a browser test with several screens (needs Playwright's Chromium: `npx playwright install chromium`)
 - `npm run typecheck`
 - `npm run build && npm start`: production mode (serves the built pages from `dist/`)
 

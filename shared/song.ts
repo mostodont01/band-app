@@ -1,7 +1,6 @@
 // Song model shared by server and clients.
 
-export const ROLES = ['drums', 'guitar', 'bass', 'keys', 'vocals'] as const;
-export type Role = (typeof ROLES)[number];
+import { LAYERS, type Layer, type PartDef } from './parts';
 
 export interface Section {
   /** e.g. "Verse", "Chorus", "Bridge" — also used for voice cues. */
@@ -14,6 +13,14 @@ export interface Section {
   bpm?: number;
   /** Time-signature change starting at this section (stays until changed again). */
   timeSignature?: [number, number];
+  /** Chords and lyrics: "[C]Hello [G]world" lines and/or "| C | G | Am | F |" chord charts. */
+  lines?: string;
+  /** Cue everyone sees for this section, e.g. "stop on 4", "everyone quiet". */
+  cue?: string;
+  /** Cues for single parts, e.g. { drums: "fill into chorus" }. */
+  cues?: Record<string, string>;
+  /** View overrides for this section per part, e.g. { bass: [notes], piano: [lyrics] }. */
+  view?: Record<string, Layer[]>;
 }
 
 export interface Song {
@@ -27,6 +34,10 @@ export interface Song {
   /** Bars of click before the song starts (default 1). */
   countInBars?: number;
   sections: Section[];
+  /** Parts of this song by id, e.g. { bass: { name: Bass, notation: tab } }. */
+  parts?: Record<string, PartDef>;
+  /** Who plays what in this song: person name → part ids, e.g. { Vojta: [bass] }. */
+  lineup?: Record<string, string[]>;
 }
 
 /** Basic validation for songs loaded from disk. Returns a list of problems (empty = OK). */
@@ -49,11 +60,25 @@ export function validateSong(s: unknown): string[] {
         errors.push(`section ${i + 1}: bpm must be a positive number`);
       if (sec?.timeSignature !== undefined && !isTimeSig(sec.timeSignature))
         errors.push(`section ${i + 1}: timeSignature must look like [3, 4]`);
+      for (const [part, layers] of Object.entries(sec?.view ?? {}))
+        if (!isLayers(layers)) errors.push(`section ${i + 1}: view of ${part} must be a list of ${LAYERS.join('/')}`);
     });
+  }
+  const parts = song.parts ?? {};
+  for (const [id, p] of Object.entries(parts)) {
+    if (p?.view !== undefined && !isLayers(p.view)) errors.push(`part ${id}: view must be a list of ${LAYERS.join('/')}`);
+  }
+  for (const [person, ids] of Object.entries(song.lineup ?? {})) {
+    if (!Array.isArray(ids)) errors.push(`lineup ${person}: must be a list of parts`);
+    else for (const id of ids) if (song.parts && !(id in parts)) errors.push(`lineup ${person}: unknown part "${id}"`);
   }
   return errors;
 }
 
 function isTimeSig(t: unknown): t is [number, number] {
   return Array.isArray(t) && t.length === 2 && t.every((n) => Number.isInteger(n) && n > 0);
+}
+
+function isLayers(v: unknown): v is Layer[] {
+  return Array.isArray(v) && v.every((l) => (LAYERS as readonly string[]).includes(l));
 }
