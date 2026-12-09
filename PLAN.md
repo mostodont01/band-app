@@ -11,7 +11,8 @@ User wants it built for them ("just make it work"). `~/Programming/Band-app` is 
 
 ## Decisions (2026-12-09, after the open-day concert)
 For practice as much as for concerts.
-- **People, not instruments.** The band has members (David, Vojta, the singer-pianist, the drummer...).
+- **People, not instruments.** The band: David and Vojta (guitars / bass, they swap), Martin (vocals + piano),
+  Oto (drums, runs the laptop).
   A song has **parts** (acoustic guitar, electric guitar, bass, piano, vocals, drums); each song has a
   **line-up** saying who plays which part(s). Line-ups change between songs (David acoustic + Vojta bass
   in one, Vojta electric + David bass in another, sometimes both guitars). Between songs every screen

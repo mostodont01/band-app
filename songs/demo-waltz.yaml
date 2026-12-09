@@ -14,8 +14,8 @@ parts:
 lineup:
   Vojta:   [electric]
   David:   [bass]
-  Singer:  [vocals]
-  Drummer: [drums]
+  Martin:  [vocals]
+  Oto: [drums]
 
 sections:
   - name: Intro

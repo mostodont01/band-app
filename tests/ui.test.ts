@@ -51,7 +51,7 @@ describe('stage screens', () => {
   it('shows each person their part, plays in sync, switches songs and locks', async () => {
     const cond = await open('/conductor.html');
     const vojta = await open('/?person=Vojta');
-    const drummer = await open('/?person=Drummer');
+    const drummer = await open('/?person=Oto');
     await expect.poll(() => vojta.locator('.banner .you').textContent()).toBe('You: Bass');
     await expect.poll(() => drummer.locator('.section-row').count()).toBeGreaterThan(5); // map rows
     expect(await vojta.locator('.lyric').count()).toBe(0); // bass: chords only

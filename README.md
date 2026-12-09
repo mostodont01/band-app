@@ -43,8 +43,8 @@ parts:                       # the parts of this song
 lineup:                      # who plays what in THIS song (people, not instruments)
   David:   [acoustic]
   Vojta:   [bass]
-  Singer:  [vocals, piano]
-  Drummer: [drums]
+  Martin:  [vocals, piano]
+  Oto: [drums]
 sections:
   - name: Verse
     bars: 8
