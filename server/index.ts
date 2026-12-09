@@ -8,6 +8,7 @@ import type { ClientInfo, ClientMsg, Command, ServerMsg } from '../shared/protoc
 import type { Song } from '../shared/song';
 import { STOPPED, type TransportState } from '../shared/timeline';
 import { loadSongs, watchSongs } from './songs';
+import { createSong, deleteSong, saveSong, StoreError } from './store';
 import { applyCommand } from './transport';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,6 +97,38 @@ watchSongs(SONGS_DIR, () => {
     broadcast({ type: 'state', state });
   }
   broadcast({ type: 'songs', songs });
+});
+
+// ---- Song editing API ------------------------------------------------------------------------
+// The file watcher picks up every change and sends the new songs to all screens.
+app.use('/api', express.json({ limit: '2mb' }));
+const apiError = (res: express.Response, e: unknown) =>
+  res.status(e instanceof StoreError ? 400 : 500).json({ error: (e as Error).message });
+
+app.put('/api/songs/:id', (req, res) => {
+  try {
+    saveSong(SONGS_DIR, req.params.id, req.body);
+    res.json({ ok: true });
+  } catch (e) {
+    apiError(res, e);
+  }
+});
+app.post('/api/songs', (req, res) => {
+  try {
+    const title = String(req.body?.title ?? '').trim() || 'New song';
+    const template = req.body?.copyOf ? songs.find((s) => s.id === req.body.copyOf) : undefined;
+    res.json({ id: createSong(SONGS_DIR, title, template) });
+  } catch (e) {
+    apiError(res, e);
+  }
+});
+app.delete('/api/songs/:id', (req, res) => {
+  try {
+    deleteSong(SONGS_DIR, req.params.id);
+    res.json({ ok: true });
+  } catch (e) {
+    apiError(res, e);
+  }
 });
 
 // ---- Web pages ------------------------------------------------------------------------------

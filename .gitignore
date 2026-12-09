@@ -1,2 +1,4 @@
 node_modules/
 dist/
+songs/.backup/
+songs/.trash/
