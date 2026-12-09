@@ -108,7 +108,7 @@ export function drawRow(host: HTMLElement, staves: StaffNotes[], o: DrawOptions)
       if (b === 0) {
         if (st.kind === 'tab') (stave as TabStave).addTabGlyph();
         else stave.addClef(st.clef);
-        if (o.barNumber) stave.setMeasure(o.barNumber);
+        if (o.barNumber && si === 0) stave.setMeasure(o.barNumber);
       }
       stave.setContext(ctx).draw();
       drawn.push({ staff: si, bar: b, stave, x0: x, x1: x + w });

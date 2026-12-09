@@ -13,6 +13,7 @@ export default defineConfig({
         player: resolve(import.meta.dirname, 'client/index.html'),
         conductor: resolve(import.meta.dirname, 'client/conductor.html'),
         band: resolve(import.meta.dirname, 'client/band.html'),
+        editor: resolve(import.meta.dirname, 'client/editor.html'),
       },
     },
   },

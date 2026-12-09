@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d10" />
+    <title>Band – Song editor</title>
+  </head>
+  <body class="editor">
+    <header class="topbar">
+      <span class="status" id="status" title="Connection"></span>
+      <select id="song" title="Song to edit"></select>
+      <button id="new" title="New song">＋ New</button>
+      <button id="copy" title="New song from a copy of this one">⧉ Copy</button>
+      <button id="delete" title="Delete this song (kept in songs/.trash)">🗑</button>
+      <span class="title"></span>
+      <button id="undo" title="Undo (Ctrl+Z)">↶</button>
+      <button id="redo" title="Redo (Ctrl+Y)">↷</button>
+      <span id="save-state" class="save-state">Saved</span>
+      <button id="stage" title="Make this the current song on every screen">Show on stage</button>
+    </header>
+    <div class="editor-layout">
+      <aside class="panel" id="side"></aside>
+      <main class="editor-main" id="main"></main>
+    </div>
+    <script type="module" src="/src/editor.ts"></script>
+  </body>
+</html>

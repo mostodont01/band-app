@@ -12,7 +12,7 @@ import { createSong, deleteSong, saveSong, StoreError } from './store';
 import { applyCommand } from './transport';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SONGS_DIR = path.join(ROOT, 'songs');
+const SONGS_DIR = process.env.BAND_SONGS ? path.resolve(process.env.BAND_SONGS) : path.join(ROOT, 'songs');
 const PORT = Number(process.env.PORT ?? 8080);
 const PROD = process.env.NODE_ENV === 'production';
 
