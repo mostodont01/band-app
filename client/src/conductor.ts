@@ -86,4 +86,14 @@ band.onChange(() => {
   updatePanel();
 });
 
+// For the desktop app's global keys (a foot pedal works whichever view is open).
+(window as unknown as { bandApp: object }).bandApp = {
+  next: () => {
+    controls.next();
+    updateClickBtn();
+  },
+  togglePlay: () => controls.togglePlay(),
+  stop: () => controls.stop(),
+};
+
 band.connect();

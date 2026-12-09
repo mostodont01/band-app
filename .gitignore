@@ -2,3 +2,5 @@ node_modules/
 dist/
 songs/.backup/
 songs/.trash/
+.venv/
+__pycache__/

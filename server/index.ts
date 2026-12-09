@@ -105,6 +105,16 @@ app.use('/api', express.json({ limit: '2mb' }));
 const apiError = (res: express.Response, e: unknown) =>
   res.status(e instanceof StoreError ? 400 : 500).json({ error: (e as Error).message });
 
+/** For the desktop app: is this the band server, and where do players connect? */
+app.get('/api/info', (_req, res) => res.json({ app: 'band-app', songs: songs.length, players: playerUrls() }));
+
+function playerUrls(): string[] {
+  return Object.values(os.networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal)
+    .map((i) => `http://${i!.address}:${PORT}/`);
+}
+
 app.put('/api/songs/:id', (req, res) => {
   try {
     saveSong(SONGS_DIR, req.params.id, req.body);
@@ -145,13 +155,9 @@ if (PROD) {
 }
 
 server.listen(PORT, '0.0.0.0', () => {
-  const ips = Object.values(os.networkInterfaces())
-    .flat()
-    .filter((i) => i && i.family === 'IPv4' && !i.internal)
-    .map((i) => i!.address);
   console.log(`\nBand app running (${songs.length} song(s) loaded)`);
   console.log(`  Conductor (this laptop): http://localhost:${PORT}/conductor.html`);
   console.log(`  Whole band test view:   http://localhost:${PORT}/band.html`);
-  for (const ip of ips) console.log(`  Players (other devices): http://${ip}:${PORT}/`);
+  for (const url of playerUrls()) console.log(`  Players (other devices): ${url}`);
   console.log('');
 });

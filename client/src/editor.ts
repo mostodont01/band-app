@@ -313,7 +313,7 @@ function renderSongSettings(s: Song) {
     notation.value = notationOf(s, id);
     notation.onchange = () => change(() => (p.notation = notation.value as PartDef['notation']));
     const strings = numberInput(stringsOf(s, id), 4, 8, (v) => (p.strings = v));
-    strings.disabled = notationOf(s, id) !== 'tab';
+    strings.style.visibility = notationOf(s, id) === 'tab' ? '' : 'hidden';
     const del = mini('✕', 'Remove part', () => {
       if (!confirm(`Remove the part "${p.name}"? Its notes go too.`)) return;
       change(() => {

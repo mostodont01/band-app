@@ -1,0 +1,28 @@
+[project]
+name = "band-app-desktop"
+version = "0.1.0"
+description = "Desktop window for the band app: starts the server and shows Stage, Editor and the whole band."
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.8",
+    "segno>=1.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+]
+
+[project.scripts]
+band-app = "band_app.app:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["band_app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
