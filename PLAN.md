@@ -9,6 +9,28 @@ part (drum tab / guitar tab+chords / keys / lyrics+phrasing), auto-scrolls in ti
 blinking visual metronome, and the drummer gets click + spoken cues ("verse", "bridge in 2") in-ear.
 User wants it built for them ("just make it work"). `~/Programming/Band-app` is empty — greenfield.
 
+## Decisions (2026-12-09, after the open-day concert)
+For practice as much as for concerts.
+- **People, not instruments.** The band has members (David, Vojta, the singer-pianist, the drummer...).
+  A song has **parts** (acoustic guitar, electric guitar, bass, piano, vocals, drums); each song has a
+  **line-up** saying who plays which part(s). Line-ups change between songs (David acoustic + Vojta bass
+  in one, Vojta electric + David bass in another, sometimes both guitars). Between songs every screen
+  shows the switch ("Vojta → bass"). One person can have several parts (vocals + piano).
+- **Views are per part and per section**: any mix of *map* (structure only), *chords*, *lyrics*,
+  *notes*. Guitar: chords in the verse, notes for the riff/solo; bass: chords to improvise or fixed notes;
+  singer-pianist: lyrics + piano staff, or lyrics only; drums: mostly the map + short cues ("stop on 4").
+  Defaults per part per song, overrides per section; each player can change the view on their device.
+- **Notation**: guitars and bass read **tab**, piano reads **staff**. The band writes the notes themselves
+  (and changes them on the spot), so editing in the app matters more than importing; note-OCR and
+  MuseScore import are extras. Transposing (moving a song up/down) must not need rewriting.
+- **Line turns**: notes shown as ~3 lines; the line being played sits at the top or in the middle
+  (a device setting), and the lines move up at the end of a line. Smooth scroll as another option.
+- **Screen frame** (same for everyone): song name, section + bar, "next: X in N bars", song map strip,
+  beat shown big (screen-edge flash, strong on beat 1, big beat number) without taking space from the notes.
+- **Control at practice**: the drummer controls, but anyone can too (jump, loop, again from here);
+  a concert setting can lock control to the drummer. A player can also practise alone on their device.
+- **Drummer**: in-ear monitors with click + spoken cues; a DIY pad for controlling it while playing.
+
 ## Architecture
 ```
  Laptop (Linux)                                  Stage devices (any browser / kiosk)
