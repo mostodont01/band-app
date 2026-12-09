@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d10" />
+    <title>Band – Conductor</title>
+  </head>
+  <body class="conductor">
+    <header class="topbar">
+      <span class="status" id="status" title="Connection"></span>
+      <span class="title" id="title">Connecting…</span>
+      <button id="play" class="primary" title="Space">▶ Play</button>
+      <button id="stop" title="Esc">■ Stop</button>
+      <button id="click" class="toggle" title="Headphone click (C)">🔈 Click</button>
+    </header>
+    <div class="conductor-layout">
+      <aside class="panel">
+        <h2>Songs <small>↑ ↓</small></h2>
+        <ol id="songs" class="songs"></ol>
+        <h2>Devices</h2>
+        <ul id="devices" class="devices"></ul>
+        <p class="hint">Space = play/stop · Esc = stop · C = click on/off · click a section to play from there</p>
+      </aside>
+      <main class="stage" id="stage"></main>
+    </div>
+    <script type="module" src="/src/conductor.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+title: Demo Waltz
+artist: The Band
+bpm: 90
+timeSignature: [3, 4]
+countInBars: 2
+sections:
+  - name: Intro
+    bars: 4
+  - name: Verse
+    bars: 8
+  - name: Chorus
+    bars: 8
+    repeat: 2
+  - name: Outro
+    bars: 4

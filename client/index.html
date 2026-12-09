@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d10" />
+    <title>Band – Player</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="status" id="status" title="Connection"></span>
+      <span class="title" id="title">Connecting…</span>
+      <label class="role">I play
+        <select id="role">
+          <option value="">—</option>
+          <option value="drums">Drums</option>
+          <option value="guitar">Guitar</option>
+          <option value="bass">Bass</option>
+          <option value="keys">Keys</option>
+          <option value="vocals">Vocals</option>
+        </select>
+      </label>
+      <button id="click" class="toggle" title="Metronome click on this device (for earbuds)">🔈 Click</button>
+    </header>
+    <main class="stage" id="stage"></main>
+    <script type="module" src="/src/player.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- VZP — Vyčerpaná zásoba plasticity. A4 poster, editable in Inkscape. -->
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   width="210mm" height="297mm" viewBox="0 0 210 297"
+   version="1.1">
+  <sodipodi:namedview id="namedview" pagecolor="#ffffff" bordercolor="#666666"
+     inkscape:document-units="mm" showgrid="false"/>
+  <title>VZP — plakát</title>
+
+  <defs>
+    <!-- halftone dots -->
+    <pattern id="halftone" patternUnits="userSpaceOnUse" width="3" height="3">
+      <circle cx="1.5" cy="1.5" r="0.75" fill="#3a3a3a"/>
+    </pattern>
+    <pattern id="halftoneFine" patternUnits="userSpaceOnUse" width="2" height="2">
+      <circle cx="1" cy="1" r="0.35" fill="#2c2c2c"/>
+    </pattern>
+    <radialGradient id="fadeGrad" cx="105" cy="100" r="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <mask id="fadeMask" maskUnits="userSpaceOnUse" x="0" y="0" width="210" height="297">
+      <rect width="210" height="297" fill="url(#fadeGrad)"/>
+    </mask>
+    <!-- diagonal hatch for the empty gauge segments -->
+    <pattern id="hatch" patternUnits="userSpaceOnUse" width="1.6" height="1.6"
+             patternTransform="rotate(45)">
+      <rect width="0.5" height="1.6" fill="#4a4a4a"/>
+    </pattern>
+
+    <!-- The logo: heavy block letters whose plasticity is running out (dripping) -->
+    <g id="logo">
+      <!-- V -->
+      <path d="M13,60 H32 L41,112 L50,60 H69 L51,140 H31 Z"/>
+      <!-- Z -->
+      <path d="M77,60 H133 V76 L100,124 H133 V140 H77 V124 L110,76 H77 Z"/>
+      <!-- P -->
+      <path fill-rule="evenodd"
+            d="M141,60 H174 A23,23 0 0 1 174,106 H160 V140 H141 Z
+               M160,76 V90 H172 A7,7 0 0 0 172,76 Z"/>
+      <!-- drips (round-capped strokes, easy to drag around in Inkscape) -->
+      <g fill="none" stroke-linecap="round" id="drips">
+        <path d="M36,138 V158" stroke-width="5"/>
+        <path d="M46,138 V150" stroke-width="3.5"/>
+        <path d="M85,138 V173" stroke-width="5"/>
+        <path d="M97,138 V152" stroke-width="3.2"/>
+        <path d="M119,138 V188" stroke-width="6"/>
+        <path d="M129,138 V149" stroke-width="2.8"/>
+        <path d="M146,138 V166" stroke-width="4.2"/>
+        <path d="M155,138 V147" stroke-width="3"/>
+        <path d="M169,104 V117" stroke-width="3"/>
+      </g>
+      <!-- falling drops -->
+      <circle cx="119" cy="199" r="2.6"/>
+      <circle cx="119" cy="207" r="1.4"/>
+      <circle cx="85" cy="181" r="1.8"/>
+      <circle cx="36" cy="165" r="1.4"/>
+    </g>
+  </defs>
+
+  <!-- ============ BACKGROUND ============ -->
+  <g inkscape:groupmode="layer" inkscape:label="Pozadí" id="layer-bg">
+    <rect width="210" height="297" fill="#111111"/>
+    <rect width="210" height="297" fill="url(#halftoneFine)"/>
+    <rect width="210" height="297" fill="url(#halftone)" mask="url(#fadeMask)"/>
+  </g>
+
+  <!-- ============ FRAME ============ -->
+  <g inkscape:groupmode="layer" inkscape:label="Rám" id="layer-frame"
+     fill="none" stroke="#8a8a8a" stroke-width="0.3">
+    <rect x="6" y="6" width="198" height="285"/>
+    <!-- crop-mark style corners -->
+    <g stroke="#e6e6e6" stroke-width="0.6">
+      <path d="M2,10 H8 M10,2 V8"/>
+      <path d="M208,10 H202 M200,2 V8"/>
+      <path d="M2,287 H8 M10,295 V289"/>
+      <path d="M208,287 H202 M200,295 V289"/>
+    </g>
+  </g>
+
+  <!-- ============ HEADER ============ -->
+  <g inkscape:groupmode="layer" inkscape:label="Hlavička" id="layer-header"
+     font-family="'Liberation Sans Narrow', 'Arial Narrow', 'Nimbus Sans Narrow', sans-serif"
+     font-weight="bold">
+    <!-- warning label -->
+    <rect x="13" y="20" width="184" height="22" fill="none" stroke="#e6e6e6" stroke-width="0.8"/>
+    <rect x="13" y="20" width="22" height="22" fill="#e6e6e6"/>
+    <path d="M24,24.5 L31.5,37.5 H16.5 Z" fill="#111" />
+    <path d="M24,28.6 V33.2" stroke="#e6e6e6" stroke-width="1.3" stroke-linecap="round"/>
+    <circle cx="24" cy="35.4" r="0.75" fill="#e6e6e6"/>
+    <text x="40" y="29.2" font-size="5.2" fill="#e6e6e6" letter-spacing="0.6">POZOR</text>
+    <text x="40" y="37" font-size="4.1" fill="#9a9a9a" letter-spacing="0.35">ZÁSOBA PLASTICITY TÉMĚŘ VYČERPÁNA · NEMÍCHAT · NETVAROVAT</text>
+    <text x="194" y="29.2" font-size="3.2" fill="#9a9a9a" text-anchor="end" letter-spacing="0.4">ŠARŽE Nº 001</text>
+  </g>
+
+  <!-- ============ LOGO ============ -->
+  <g inkscape:groupmode="layer" inkscape:label="Logo" id="layer-logo">
+    <!-- misregistered gray shadow -->
+    <use xlink:href="#logo" transform="translate(2.4,2.4)" fill="#555555" stroke="#555555"/>
+    <!-- main white letters -->
+    <use xlink:href="#logo" fill="#f2f2f2" stroke="#f2f2f2"/>
+  </g>
+
+  <!-- ============ BAND NAME + GAUGE ============ -->
+  <g inkscape:groupmode="layer" inkscape:label="Název a ukazatel" id="layer-name"
+     font-family="'Liberation Sans Narrow', 'Arial Narrow', 'Nimbus Sans Narrow', sans-serif"
+     font-weight="bold">
+    <text x="105" y="222" font-size="10" fill="#f2f2f2" text-anchor="middle" letter-spacing="1.6">VYČERPANÁ ZÁSOBA PLASTICITY</text>
+
+    <!-- gauge -->
+    <text x="13" y="235" font-size="3.4" fill="#9a9a9a" letter-spacing="0.5">ZBÝVAJÍCÍ PLASTICITA</text>
+    <text x="197" y="235" font-size="3.4" fill="#f2f2f2" text-anchor="end" letter-spacing="0.5">03 %</text>
+    <g id="gauge">
+      <rect x="13" y="237.5" width="184" height="9" fill="none" stroke="#8a8a8a" stroke-width="0.4"/>
+      <rect x="14.5" y="239" width="5.5" height="6" fill="#f2f2f2"/>
+      <rect x="20" y="239" width="175.5" height="6" fill="url(#hatch)"/>
+      <!-- scale ticks -->
+      <g stroke="#8a8a8a" stroke-width="0.3">
+        <path d="M13,248 v1.6 M31.4,248 v1 M49.8,248 v1 M68.2,248 v1 M86.6,248 v1 M105,248 v1.6 M123.4,248 v1 M141.8,248 v1 M160.2,248 v1 M178.6,248 v1 M197,248 v1.6"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============ EVENT INFO (edit me) ============ -->
+  <g inkscape:groupmode="layer" inkscape:label="Info o akci" id="layer-info"
+     font-family="'Liberation Sans Narrow', 'Arial Narrow', 'Nimbus Sans Narrow', sans-serif"
+     font-weight="bold">
+    <path d="M13,257 H197" stroke="#e6e6e6" stroke-width="0.8"/>
+    <path d="M74,261 V282 M136,261 V282" stroke="#555" stroke-width="0.3"/>
+
+    <text x="13" y="265" font-size="3.2" fill="#8a8a8a" letter-spacing="0.6">DATUM</text>
+    <text x="13" y="276" font-size="9" fill="#f2f2f2">00. 00. 2026</text>
+
+    <text x="80" y="265" font-size="3.2" fill="#8a8a8a" letter-spacing="0.6">MÍSTO</text>
+    <text x="80" y="276" font-size="9" fill="#f2f2f2">KLUB XYZ</text>
+
+    <text x="142" y="265" font-size="3.2" fill="#8a8a8a" letter-spacing="0.6">ZAČÁTEK / VSTUP</text>
+    <text x="142" y="276" font-size="9" fill="#f2f2f2">20:00 · 100 Kč</text>
+
+    <text x="105" y="287.5" font-size="2.6" fill="#666" text-anchor="middle" letter-spacing="0.8">ŽIVĚ · HLASITĚ · DOKUD NEDOJDE MATERIÁL</text>
+  </g>
+
+  <!-- side vertical text -->
+  <g inkscape:groupmode="layer" inkscape:label="Boční text" id="layer-side"
+     font-family="'Liberation Sans Narrow', 'Arial Narrow', sans-serif" font-size="2.6"
+     fill="#666" letter-spacing="1">
+    <text transform="translate(9.6,150) rotate(-90)" text-anchor="middle">VZP — VYČERPANÁ ZÁSOBA PLASTICITY — VZP</text>
+    <text transform="translate(202.4,150) rotate(90)" text-anchor="middle">VZP — VYČERPANÁ ZÁSOBA PLASTICITY — VZP</text>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+# Demo song. Edit this file while the server runs — every screen updates by itself.
+title: Demo Rock Song
+artist: The Band
+bpm: 120
+timeSignature: [4, 4]
+countInBars: 1
+sections:
+  - name: Intro
+    bars: 4
+  - name: Verse
+    bars: 8
+  - name: Chorus
+    bars: 8
+  - name: Verse
+    bars: 8
+  - name: Chorus
+    bars: 8
+  - name: Bridge
+    bars: 4
+    bpm: 100          # tempo change: slower bridge
+  - name: Chorus
+    bars: 8
+    bpm: 120
+    repeat: 2         # chorus twice
+  - name: Outro
+    bars: 4
