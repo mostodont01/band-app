@@ -29,7 +29,12 @@ For practice as much as for concerts.
   beat shown big (screen-edge flash, strong on beat 1, big beat number) without taking space from the notes.
 - **Control at practice**: the drummer controls, but anyone can too (jump, loop, again from here);
   a concert setting can lock control to the drummer. A player can also practise alone on their device.
-- **Drummer**: in-ear monitors with click + spoken cues; a DIY pad for controlling it while playing.
+- **Drummer**: acoustic kit; in-ears get only click + spoken cues (no band mix). At practice the
+  laptop is the control. On stage: one button = **next song** (loads it and starts the count-in).
+  Bound to PageDown / → so a cheap Bluetooth page-turner foot pedal works with no DIY; a Pico pad later if wanted.
+- **Editor**: a lightweight MuseScore of our own: only what the band needs (tab for guitars/bass,
+  staff for piano, chords, lyrics, sections), fast to change on the spot.
+- **Build order**: (a) people, line-ups, views, chords/lyrics/map → (b) tab editor → (c) piano staff editor.
 
 ## Architecture
 ```
