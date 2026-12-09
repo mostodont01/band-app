@@ -6,16 +6,22 @@ The full plan (roles, tabs, lyrics, MuseScore import, transpose, kiosk Linux) is
 
 ## Run it
 
+**As an app:** run `desktop/install.sh` once, then start **Band** from the app menu. It starts the
+server by itself (or uses one already running from `npm run dev`) and has a sidebar:
+**Stage** (the conductor), **Editor** (songs and notes), **Whole band** (every screen side by side).
+All three stay loaded, so the click keeps playing while you edit. Players scan the QR code in the
+sidebar. **PageDown** = next song from any view (a Bluetooth page-turner foot pedal sends it).
+
+**In a terminal:**
+
 ```bash
 npm install        # once
 npm run dev        # starts the server on port 8080
 ```
 
-The terminal prints the addresses:
-
 - **Conductor** (on the laptop): `http://localhost:8080/conductor.html`
-- **Whole band test view** (on the laptop): `http://localhost:8080/band.html`: the conductor plus
-  every person's screen side by side, so you can try changes without any tablet.
+- **Song editor**: `http://localhost:8080/editor.html`
+- **Whole band test view**: `http://localhost:8080/band.html`
 - **Players** (every other device on the same Wi-Fi): `http://<laptop-ip>:8080/`, then pick who you are.
 
 Keys (conductor and players): **Space** = play/stop, **Esc** = stop, **→ / PageDown** = next song and
@@ -25,10 +31,32 @@ Practice box on the conductor) has key/transpose and practice tempo for everyone
 (playing line on top / in the middle / smooth scroll) and text size for that screen.
 **🔒 Concert lock** on the conductor: only the laptop can control.
 
+## Song editor
+
+Everything is edited in the **Editor**: song settings, parts (tab / staff / no notes, strings,
+what each part shows by default), who plays what, sections (bars, repeats, tempo or time
+signature changes, cues, what each part shows in that section), chords + lyrics, and notes.
+Changes save by themselves (Ctrl+S saves at once), Ctrl+Z / Ctrl+Y undo and redo, and every
+screen in the band updates live. The old file is kept in `songs/.backup/` before each save;
+deleted songs go to `songs/.trash/`.
+
+**Note editor** (like MuseScore's note input, keyboard first; click to place the cursor):
+
+| | Tab (guitars, bass) | Staff (piano) |
+|---|---|---|
+| Enter | ↑ ↓ pick the string, type the fret (two quick digits = 12); → next note | A–G (nearest octave), Shift+A–G adds to the chord |
+| Pitch | type another fret | ↑ ↓ semitone, Ctrl+↑ ↓ octave |
+| Length | Shift+7 whole … Shift+5 quarter, Shift+4 eighth … Shift+2 32nd | 7 whole … 5 quarter, 4 eighth … 2 32nd |
+| Both | `.` dot · R rest · + tie · Backspace / Delete remove · ← → move · Ctrl+C / Ctrl+V copy a bar ||
+
+Piano has a right-hand and a left-hand staff. A MIDI keyboard works for piano in Chrome.
+Bars that are too long are marked red. Notes show on a player's screen where that part's view
+includes **notes** (4 bars per line, the note being played lights up, lyrics under them).
+
 ## Songs
 
-One YAML file per song in `songs/`. The server reloads them when you save, and every screen updates.
-(A visual editor is coming, so hand-editing these won't be needed.)
+One YAML file per song in `songs/` (the editor writes them; hand-editing works too and the server
+reloads on save).
 
 ```yaml
 title: Demo Rock Song
@@ -64,11 +92,25 @@ sections:
 Defaults: drums → map, vocals → lyrics, everything else → chords; set `view:` on a part for the
 whole song or per section. A person sees all layers of their parts. Lyric lines share the section's
 bars evenly; end a line with `{2}` to make it last 2 bars. When the line-up changes between songs,
-every screen shows who switches instruments. `notes` needs the note editor (coming), chords show until then.
+every screen shows who switches instruments.
+
+Notes are stored per section and part as short text:
+
+```yaml
+    notes:
+      bass: q 0/3 0/3 3/3 5/3 | h 1/4 e 3/4 5/4 q 7/4   # fret/string, string 1 = highest
+      piano:
+        rh: q C4 E4 G4 (C4 E4 G4) | w Bb3               # pitch + octave, (…) = chord
+        lh: h C3 G2 | w C3
+```
+
+Durations `w h q e s t` (whole … 32nd, `.` = dotted) stay until changed; `r` = rest, `-` after a
+note = tie.
 
 ## Other commands
 
-- `npm test`: unit tests + a browser test with several screens (needs Playwright's Chromium: `npx playwright install chromium`)
+- `npm test`: unit tests + browser tests (several screens, typing notes in the editor; needs Playwright's Chromium: `npx playwright install chromium`)
+- `cd desktop && uv run pytest`: desktop app tests (headless)
 - `npm run typecheck`
 - `npm run build && npm start`: production mode (serves the built pages from `dist/`)
 

@@ -36,6 +36,16 @@ For practice as much as for concerts.
 - **Editor**: a lightweight MuseScore of our own: only what the band needs (tab for guitars/bass,
   staff for piano, chords, lyrics, sections), fast to change on the spot.
 - **Build order**: (a) people, line-ups, views, chords/lyrics/map → (b) tab editor → (c) piano staff editor.
+- **Desktop app (2026-12-09)**: PySide6 + QML window ("Band" in the app menu) that starts the server
+  and switches between Stage, Editor and Whole band; the editor is the main way to make songs.
+
+## Status (2026-12-09)
+Done: (a), (b), (c) and the desktop app: screens by person, line-ups + switch banner, views,
+chords/lyrics/map, tab + piano staff notes (VexFlow) with the current note lit, song editor with
+a keyboard note editor (MuseScore-like), autosave + undo, practice controls, concert lock, next-song
+key, whole-band test page, browser + desktop tests, CI.
+Next ideas: spoken cues in the drummer's in-ears, a setlist (song order + next song), playing the
+notes back in the editor, ties/slides/bends/palm mutes in tab, MuseScore / note-OCR import, kiosk tablets.
 
 ## Architecture
 ```
